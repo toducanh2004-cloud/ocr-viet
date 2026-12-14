@@ -147,6 +147,14 @@ ipcMain.handle('pick-files', async () => {
   return r.canceled ? [] : r.filePaths
 })
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p))
+ipcMain.handle('pick-folder', async (_e, current) => {
+  const r = await dialog.showOpenDialog(win, {
+    title: 'Chọn thư mục lưu kết quả OCR',
+    defaultPath: current || app.getPath('downloads'),
+    properties: ['openDirectory', 'createDirectory'],
+  })
+  return r.canceled || !r.filePaths.length ? null : r.filePaths[0]
+})
 ipcMain.handle('save-as', async (_e, defaultName, content) => {
   const r = await dialog.showSaveDialog(win, {
     title: 'Lưu kết quả OCR',

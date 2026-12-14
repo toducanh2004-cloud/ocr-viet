@@ -76,6 +76,7 @@ export default function App() {
   const [fmt, setFmt] = useState(() => localStorage.getItem('fmt') || 'md')
   const [forceOcr, setForceOcr] = useState(false)
   const [saveTo, setSaveTo] = useState(() => localStorage.getItem('saveTo') || 'downloads')
+  const [customDir, setCustomDir] = useState(() => localStorage.getItem('customDir') || '')
   const [jobs, setJobs] = useState([])
   const [engines, setEngines] = useState(null)
   const [drag, setDrag] = useState(false)
@@ -87,6 +88,17 @@ export default function App() {
   useEffect(() => { localStorage.setItem('lang', lang) }, [lang])
   useEffect(() => { localStorage.setItem('fmt', fmt) }, [fmt])
   useEffect(() => { localStorage.setItem('saveTo', saveTo) }, [saveTo])
+  useEffect(() => { localStorage.setItem('customDir', customDir) }, [customDir])
+
+  const chooseFolder = async () => {
+    const d = await desktop.pickFolder(customDir)
+    if (d) { setCustomDir(d); setSaveTo('custom') }
+    else if (!customDir) setSaveTo('downloads')
+  }
+  const onSaveTo = (v) => {
+    if (v === 'custom' && !customDir) { chooseFolder(); return }
+    setSaveTo(v)
+  }
 
   useEffect(() => {
     let alive = true
@@ -102,7 +114,7 @@ export default function App() {
     return () => { alive = false; clearInterval(t) }
   }, [])
 
-  const opts = { lang, fmt, forceOcr, saveTo }
+  const opts = { lang, fmt, forceOcr, saveTo, customDir }
 
   const addFiles = useCallback(async (files) => {
     setError('')
@@ -122,7 +134,7 @@ export default function App() {
     } catch (e) {
       setError(String(e.message || e))
     }
-  }, [lang, fmt, forceOcr, saveTo]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lang, fmt, forceOcr, saveTo, customDir]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = async () => {
     if (isDesktop) {
@@ -188,7 +200,7 @@ export default function App() {
         <div className="drop-title">Kéo thả file PDF hoặc ảnh vào đây</div>
         <div className="drop-sub">hoặc</div>
         <button className="primary big" type="button" onClick={(e) => { e.stopPropagation(); pick() }}>Chọn file…</button>
-        <div className="drop-hint">Có thể chọn nhiều file cùng lúc. {isDesktop && saveTo === 'source' ? 'Kết quả được lưu cạnh file gốc (đuôi .ocr.md). Nếu thư mục đó không cho ghi, app tự lưu vào Downloads.' : 'Kết quả được lưu vào thư mục Downloads (đuôi .ocr.md / .ocr.txt).'}</div>
+        <div className="drop-hint">Có thể chọn nhiều file cùng lúc. {!isDesktop || saveTo === 'downloads' ? 'Kết quả được lưu vào thư mục Downloads (đuôi .ocr.md / .ocr.txt).' : saveTo === 'source' ? 'Kết quả được lưu cạnh file gốc. Nếu thư mục đó không cho ghi, app tự lưu vào Downloads.' : 'Kết quả được lưu vào thư mục anh đã chọn. Nếu không ghi được, app tự lưu vào Downloads.'}</div>
         <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       </div>
 
@@ -204,7 +216,10 @@ export default function App() {
         {isDesktop && (
           <div className="opt">
             <label>Lưu kết quả vào</label>
-            <Segmented value={saveTo} onChange={setSaveTo} options={[['downloads', 'Thư mục Downloads'], ['source', 'Cạnh file gốc']]} />
+            <Segmented value={saveTo} onChange={onSaveTo} options={[['downloads', 'Downloads'], ['source', 'Cạnh file gốc'], ['custom', 'Thư mục khác…']]} />
+            {saveTo === 'custom' && customDir && (
+              <div className="folder">📁 <span title={customDir}>{customDir}</span> <button className="link" type="button" onClick={chooseFolder}>Đổi…</button></div>
+            )}
           </div>
         )}
         <label className="check">

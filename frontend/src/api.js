@@ -26,7 +26,7 @@ export const api = {
     req('/api/jobs/paths', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paths, lang: o.lang, fmt: o.fmt, force_ocr: o.forceOcr, save_dir: o.saveTo }),
+      body: JSON.stringify({ paths, lang: o.lang, fmt: o.fmt, force_ocr: o.forceOcr, save_dir: o.saveTo === 'custom' ? o.customDir : o.saveTo }),
     }),
   upload: (file, o) => {
     const fd = new FormData()
@@ -45,4 +45,5 @@ export const desktop = {
   },
   openPath: (p) => bridge?.openPath(p),
   saveAs: (name, content) => bridge?.saveAs(name, content),
+  pickFolder: (current) => bridge?.pickFolder(current),
 }
