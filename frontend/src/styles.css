@@ -1,0 +1,55 @@
+:root {
+  --bg: #f5f7fa; --card: #fff; --ink: #1d2433; --muted: #667085; --line: #e3e8ef;
+  --brand: #0b6bcb; --brand-ink: #fff; --ok: #12805c; --err: #c4320a;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color: var(--ink); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { max-width: 880px; margin: 0 auto; padding: 28px 24px 40px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
+header p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.badge { background: #e7f6ee; color: var(--ok); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.drop { background: var(--card); border: 2px dashed #b8c4d6; border-radius: 16px; padding: 36px 20px; text-align: center; cursor: pointer; transition: all .15s; }
+.drop:hover, .drop.drag { border-color: var(--brand); background: #f0f6ff; }
+.drop-icon { font-size: 44px; }
+.drop-title { font-size: 20px; font-weight: 600; margin-top: 6px; }
+.drop-sub { color: var(--muted); margin: 8px 0; }
+.drop-hint { color: var(--muted); font-size: 13px; margin-top: 12px; }
+button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 9px 16px; cursor: pointer; }
+button:hover { border-color: #a9b6c8; }
+button.primary { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-weight: 600; }
+button.primary:hover { filter: brightness(1.07); }
+button.big { font-size: 17px; padding: 12px 28px; }
+button.link { border: none; background: none; color: var(--brand); padding: 4px 8px; }
+button.link.muted { color: var(--muted); }
+.options { display: flex; flex-wrap: wrap; gap: 18px 28px; align-items: flex-end; margin: 18px 2px; }
+.opt label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+.seg { display: inline-flex; background: #e9edf3; border-radius: 10px; padding: 3px; }
+.seg button { border: none; background: transparent; padding: 7px 14px; border-radius: 8px; color: var(--muted); }
+.seg button.on { background: #fff; color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.check { font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.error { background: #fef3f2; color: var(--err); border: 1px solid #fecdca; border-radius: 10px; padding: 10px 14px; margin: 8px 0; }
+.jobs h2 { font-size: 16px; margin: 26px 2px 10px; }
+.job { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 10px; }
+.job.error { border-color: #fecdca; }
+.job-head { display: flex; align-items: center; gap: 12px; }
+.file-icon { width: 42px; height: 42px; border-radius: 10px; background: #fdecec; color: #c4320a; font-size: 11px; font-weight: 800; display: grid; place-items: center; flex: none; }
+.job-info { flex: 1; min-width: 0; }
+.job-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.job-msg { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.job.done .job-msg { color: var(--ok); }
+.job.error .job-msg { color: var(--err); }
+.bar { height: 8px; background: #e9edf3; border-radius: 99px; margin-top: 12px; overflow: hidden; }
+.bar div { height: 100%; background: var(--brand); border-radius: 99px; transition: width .4s; }
+.saved { font-size: 12px; color: var(--muted); margin: 10px 0 0 54px; word-break: break-all; }
+.saved span { color: var(--ink); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 0 54px; }
+.sheet-head .actions { margin: 0; }
+footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
+footer .err { color: var(--err); }
+.modal { position: fixed; inset: 0; background: rgba(16,24,40,.45); display: grid; place-items: center; padding: 24px; }
+.sheet { background: #fff; border-radius: 14px; width: min(1000px, 100%); height: min(85vh, 900px); display: flex; flex-direction: column; overflow: hidden; }
+.sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 12px; }
+.sheet textarea { flex: 1; border: none; padding: 16px; font: 15px/1.6 "Segoe UI", system-ui, Arial, sans-serif; resize: none; outline: none; }

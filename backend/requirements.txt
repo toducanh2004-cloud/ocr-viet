@@ -1,0 +1,8 @@
+numpy>=2.0,<3
+opencv-python-headless>=4.10
+onnxruntime>=1.20
+pypdfium2>=4.30
+rapidocr_onnxruntime==1.4.4
+fastapi>=0.115
+uvicorn>=0.30
+python-multipart>=0.0.9

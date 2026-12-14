@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocrviet"
+version = "1.0.0"
+description = "Offline OCR for scanned PDFs and images (English + Vietnamese): Tesseract + PaddleOCR detection + VietOCR"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "numpy",
+  "opencv-python-headless",
+  "onnxruntime",
+  "pypdfium2",
+  "rapidocr_onnxruntime>=1.4,<2",
+  "fastapi",
+  "uvicorn",
+  "python-multipart",
+]
+
+[project.scripts]
+ocrviet = "ocrviet.cli:main"
+
+[tool.setuptools]
+packages = ["ocrviet"]
+
+[tool.setuptools.package-data]
+ocrviet = ["models/*"]

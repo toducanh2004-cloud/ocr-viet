@@ -1,0 +1,236 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, desktop, isDesktop } from './api.js'
+
+const ACCEPT = '.pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp'
+const OK_EXT = ACCEPT.split(',')
+
+const METHOD_LABEL = {
+  'text-layer': 'có sẵn chữ',
+  tesseract: 'OCR tiếng Anh',
+  vietocr: 'OCR tiếng Việt',
+  empty: 'trang trống',
+}
+
+function Segmented({ value, onChange, options }) {
+  return (
+    <div className="seg">
+      {options.map(([v, label]) => (
+        <button key={v} className={value === v ? 'on' : ''} onClick={() => onChange(v)} type="button">
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function fmtSeconds(s) {
+  if (!s) return ''
+  if (s < 60) return `${Math.round(s)} giây`
+  return `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`
+}
+
+function JobCard({ job, onView, onCopy, onReveal, onCancel, onRemove, copied }) {
+  const pct = job.total ? Math.round((job.done / job.total) * 100) : 0
+  const running = job.status === 'running' || job.status === 'queued'
+  const methods = Object.entries(job.methods || {})
+    .map(([k, n]) => `${n} trang ${METHOD_LABEL[k] || k}`)
+    .join(' · ')
+  return (
+    <div className={`job ${job.status}`}>
+      <div className="job-head">
+        <div className="file-icon">{job.name.toLowerCase().endsWith('.pdf') ? 'PDF' : 'ẢNH'}</div>
+        <div className="job-info">
+          <div className="job-name" title={job.source}>{job.name}</div>
+          <div className="job-msg">
+            {job.status === 'queued' && 'Đang chờ đến lượt…'}
+            {job.status === 'running' && (job.total ? `Trang ${job.done}/${job.total} · ${job.message}` : job.message)}
+            {job.status === 'done' && `Xong trong ${fmtSeconds(job.seconds)} · ${methods}`}
+            {job.status === 'error' && `Lỗi: ${job.error}`}
+            {job.status === 'cancelled' && 'Đã huỷ'}
+          </div>
+        </div>
+        {running && <button className="link" onClick={onCancel}>Huỷ</button>}
+        {!running && <button className="link muted" onClick={onRemove} title="Xoá khỏi danh sách">✕</button>}
+      </div>
+      {running && (
+        <div className="bar"><div style={{ width: `${job.status === 'queued' ? 0 : Math.max(pct, 3)}%` }} /></div>
+      )}
+      {job.status === 'done' && (
+        <>
+          <div className="saved">Đã lưu: <span>{job.output}</span></div>
+          <div className="actions">
+            <button className="primary" onClick={onCopy}>{copied ? '✓ Đã copy' : 'Copy toàn bộ chữ'}</button>
+            <button onClick={onView}>Xem kết quả</button>
+            <button onClick={onReveal}>Mở thư mục chứa file</button>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+export default function App() {
+  const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'auto')
+  const [fmt, setFmt] = useState(() => localStorage.getItem('fmt') || 'md')
+  const [forceOcr, setForceOcr] = useState(false)
+  const [jobs, setJobs] = useState([])
+  const [engines, setEngines] = useState(null)
+  const [drag, setDrag] = useState(false)
+  const [error, setError] = useState('')
+  const [preview, setPreview] = useState(null)
+  const [copiedId, setCopiedId] = useState(null)
+  const inputRef = useRef(null)
+
+  useEffect(() => { localStorage.setItem('lang', lang) }, [lang])
+  useEffect(() => { localStorage.setItem('fmt', fmt) }, [fmt])
+
+  useEffect(() => {
+    let alive = true
+    const tick = async () => {
+      try {
+        const j = await api.jobs()
+        if (alive) setJobs(j)
+      } catch { /* server starting */ }
+    }
+    tick()
+    const t = setInterval(tick, 800)
+    api.engines().then((e) => alive && setEngines(e)).catch(() => {})
+    return () => { alive = false; clearInterval(t) }
+  }, [])
+
+  const opts = { lang, fmt, forceOcr }
+
+  const addFiles = useCallback(async (files) => {
+    setError('')
+    const list = [...files].filter((f) => OK_EXT.some((e) => f.name.toLowerCase().endsWith(e)))
+    if (!list.length) {
+      setError('Chỉ nhận file PDF hoặc ảnh (PNG, JPG, TIFF, BMP, WEBP).')
+      return
+    }
+    try {
+      const paths = isDesktop ? list.map((f) => desktop.pathForFile(f)).filter(Boolean) : []
+      if (paths.length === list.length) {
+        await api.addPaths(paths, opts)
+      } else {
+        for (const f of list) await api.upload(f, opts)
+      }
+      setJobs(await api.jobs())
+    } catch (e) {
+      setError(String(e.message || e))
+    }
+  }, [lang, fmt, forceOcr]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pick = async () => {
+    if (isDesktop) {
+      const paths = await desktop.pickFiles()
+      if (paths?.length) {
+        try {
+          await api.addPaths(paths, opts)
+          setJobs(await api.jobs())
+        } catch (e) { setError(String(e.message || e)) }
+      }
+    } else {
+      inputRef.current?.click()
+    }
+  }
+
+  const copy = async (job) => {
+    const text = await api.text(job.id)
+    await navigator.clipboard.writeText(text)
+    setCopiedId(job.id)
+    setTimeout(() => setCopiedId(null), 2000)
+  }
+
+  const view = async (job) => setPreview({ job, text: await api.text(job.id) })
+
+  const enginesOk = engines && (engines.tesseract || engines.vietocr)
+
+  return (
+    <div className="app">
+      <header>
+        <div>
+          <h1>OCR Việt</h1>
+          <p>Chuyển PDF scan và ảnh thành chữ (tiếng Anh + tiếng Việt)</p>
+        </div>
+        <div className="badge" title="Mọi xử lý diễn ra trên máy này. Không có dữ liệu nào được gửi ra Internet.">
+          🔒 Chạy trên máy, không gửi dữ liệu ra ngoài
+        </div>
+      </header>
+
+      <div
+        className={`drop ${drag ? 'drag' : ''}`}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true) }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(e.dataTransfer.files) }}
+        onClick={pick}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="drop-icon">📄</div>
+        <div className="drop-title">Kéo thả file PDF hoặc ảnh vào đây</div>
+        <div className="drop-sub">hoặc</div>
+        <button className="primary big" type="button" onClick={(e) => { e.stopPropagation(); pick() }}>Chọn file…</button>
+        <div className="drop-hint">Có thể chọn nhiều file cùng lúc. {isDesktop ? 'Kết quả được lưu ngay cạnh file gốc (đuôi .ocr.md / .ocr.txt).' : 'Kết quả được lưu trong thư mục Documents/OCR Viet.'}</div>
+        <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
+      </div>
+
+      <div className="options">
+        <div className="opt">
+          <label>Ngôn ngữ trong tài liệu</label>
+          <Segmented value={lang} onChange={setLang} options={[['auto', 'Tự nhận biết'], ['en', 'Tiếng Anh'], ['vi', 'Tiếng Việt']]} />
+        </div>
+        <div className="opt">
+          <label>Lưu kết quả dạng</label>
+          <Segmented value={fmt} onChange={setFmt} options={[['md', 'Markdown (.md) – cho AI'], ['txt', 'Văn bản (.txt)']]} />
+        </div>
+        <label className="check">
+          <input type="checkbox" checked={forceOcr} onChange={(e) => setForceOcr(e.target.checked)} />
+          OCR lại cả những trang đã có chữ (khi chữ copy ra bị lỗi font)
+        </label>
+      </div>
+
+      {error && <div className="error">{error}</div>}
+
+      {jobs.length > 0 && (
+        <section className="jobs">
+          <h2>File đã xử lý</h2>
+          {jobs.map((j) => (
+            <JobCard
+              key={j.id}
+              job={j}
+              copied={copiedId === j.id}
+              onView={() => view(j)}
+              onCopy={() => copy(j)}
+              onReveal={() => api.reveal(j.id)}
+              onCancel={() => api.cancel(j.id)}
+              onRemove={() => api.remove(j.id).then(() => setJobs((x) => x.filter((y) => y.id !== j.id)))}
+            />
+          ))}
+        </section>
+      )}
+
+      <footer>
+        {!engines && 'Đang khởi động bộ OCR…'}
+        {engines && enginesOk && (
+          <>Bộ OCR sẵn sàng: {engines.tesseract ? '✓ Tiếng Anh (Tesseract)' : '✗ Tiếng Anh'} · {engines.vietocr ? '✓ Tiếng Việt (PaddleOCR + VietOCR)' : '✗ Tiếng Việt'}</>
+        )}
+        {engines && !enginesOk && <span className="err">Không tải được bộ OCR. Hãy cài lại ứng dụng.</span>}
+      </footer>
+
+      {preview && (
+        <div className="modal" onClick={() => setPreview(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-head">
+              <strong>{preview.job.name}</strong>
+              <div className="actions">
+                <button className="primary" onClick={() => copy(preview.job)}>{copiedId === preview.job.id ? '✓ Đã copy' : 'Copy toàn bộ'}</button>
+                <button onClick={() => setPreview(null)}>Đóng</button>
+              </div>
+            </div>
+            <textarea readOnly value={preview.text} />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

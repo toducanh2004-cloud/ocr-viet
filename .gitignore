@@ -1,0 +1,12 @@
+node_modules/
+dist/
+/build/
+backend/build/
+release/
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+*.ocr.md
+*.ocr.txt
+backend/*.spec
