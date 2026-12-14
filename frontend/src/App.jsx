@@ -29,7 +29,7 @@ function fmtSeconds(s) {
   return `${Math.floor(s / 60)} phút ${Math.round(s % 60)} giây`
 }
 
-function JobCard({ job, onView, onCopy, onReveal, onCancel, onRemove, copied }) {
+function JobCard({ job, onView, onCopy, onReveal, onSaveAs, onCancel, onRemove, copied }) {
   const pct = job.total ? Math.round((job.done / job.total) * 100) : 0
   const running = job.status === 'running' || job.status === 'queued'
   const methods = Object.entries(job.methods || {})
@@ -57,11 +57,13 @@ function JobCard({ job, onView, onCopy, onReveal, onCancel, onRemove, copied }) 
       )}
       {job.status === 'done' && (
         <>
-          <div className="saved">Đã lưu: <span>{job.output}</span></div>
+          {job.note && <div className="note">{job.note}</div>}
+          {job.output && <div className="saved">Đã lưu: <span>{job.output}</span></div>}
           <div className="actions">
             <button className="primary" onClick={onCopy}>{copied ? '✓ Đã copy' : 'Copy toàn bộ chữ'}</button>
             <button onClick={onView}>Xem kết quả</button>
-            <button onClick={onReveal}>Mở thư mục chứa file</button>
+            <button onClick={onSaveAs}>Lưu thành…</button>
+            {job.output && <button onClick={onReveal}>Mở thư mục chứa file</button>}
           </div>
         </>
       )}
@@ -73,6 +75,7 @@ export default function App() {
   const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'auto')
   const [fmt, setFmt] = useState(() => localStorage.getItem('fmt') || 'md')
   const [forceOcr, setForceOcr] = useState(false)
+  const [saveTo, setSaveTo] = useState(() => localStorage.getItem('saveTo') || 'downloads')
   const [jobs, setJobs] = useState([])
   const [engines, setEngines] = useState(null)
   const [drag, setDrag] = useState(false)
@@ -83,6 +86,7 @@ export default function App() {
 
   useEffect(() => { localStorage.setItem('lang', lang) }, [lang])
   useEffect(() => { localStorage.setItem('fmt', fmt) }, [fmt])
+  useEffect(() => { localStorage.setItem('saveTo', saveTo) }, [saveTo])
 
   useEffect(() => {
     let alive = true
@@ -98,7 +102,7 @@ export default function App() {
     return () => { alive = false; clearInterval(t) }
   }, [])
 
-  const opts = { lang, fmt, forceOcr }
+  const opts = { lang, fmt, forceOcr, saveTo }
 
   const addFiles = useCallback(async (files) => {
     setError('')
@@ -118,7 +122,7 @@ export default function App() {
     } catch (e) {
       setError(String(e.message || e))
     }
-  }, [lang, fmt, forceOcr]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [lang, fmt, forceOcr, saveTo]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = async () => {
     if (isDesktop) {
@@ -139,6 +143,20 @@ export default function App() {
     await navigator.clipboard.writeText(text)
     setCopiedId(job.id)
     setTimeout(() => setCopiedId(null), 2000)
+  }
+
+  const saveAs = async (job) => {
+    const text = await api.text(job.id)
+    const name = job.name.replace(/\.[^.]+$/, '') + (job.format === 'txt' ? '.ocr.txt' : '.ocr.md')
+    if (isDesktop) {
+      const p = await desktop.saveAs(name, text)
+      if (p) setJobs(await api.saved(job.id, p).then(() => api.jobs()))
+    } else {
+      const a = document.createElement('a')
+      a.href = `/api/jobs/${job.id}/download`
+      a.download = name
+      a.click()
+    }
   }
 
   const view = async (job) => setPreview({ job, text: await api.text(job.id) })
@@ -170,7 +188,7 @@ export default function App() {
         <div className="drop-title">Kéo thả file PDF hoặc ảnh vào đây</div>
         <div className="drop-sub">hoặc</div>
         <button className="primary big" type="button" onClick={(e) => { e.stopPropagation(); pick() }}>Chọn file…</button>
-        <div className="drop-hint">Có thể chọn nhiều file cùng lúc. {isDesktop ? 'Kết quả được lưu ngay cạnh file gốc (đuôi .ocr.md / .ocr.txt).' : 'Kết quả được lưu trong thư mục Documents/OCR Viet.'}</div>
+        <div className="drop-hint">Có thể chọn nhiều file cùng lúc. {isDesktop && saveTo === 'source' ? 'Kết quả được lưu cạnh file gốc (đuôi .ocr.md). Nếu thư mục đó không cho ghi, app tự lưu vào Downloads.' : 'Kết quả được lưu vào thư mục Downloads (đuôi .ocr.md / .ocr.txt).'}</div>
         <input ref={inputRef} type="file" accept={ACCEPT} multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = '' }} />
       </div>
 
@@ -183,6 +201,12 @@ export default function App() {
           <label>Lưu kết quả dạng</label>
           <Segmented value={fmt} onChange={setFmt} options={[['md', 'Markdown (.md) – cho AI'], ['txt', 'Văn bản (.txt)']]} />
         </div>
+        {isDesktop && (
+          <div className="opt">
+            <label>Lưu kết quả vào</label>
+            <Segmented value={saveTo} onChange={setSaveTo} options={[['downloads', 'Thư mục Downloads'], ['source', 'Cạnh file gốc']]} />
+          </div>
+        )}
         <label className="check">
           <input type="checkbox" checked={forceOcr} onChange={(e) => setForceOcr(e.target.checked)} />
           OCR lại cả những trang đã có chữ (khi chữ copy ra bị lỗi font)
@@ -202,6 +226,7 @@ export default function App() {
               onView={() => view(j)}
               onCopy={() => copy(j)}
               onReveal={() => api.reveal(j.id)}
+              onSaveAs={() => saveAs(j)}
               onCancel={() => api.cancel(j.id)}
               onRemove={() => api.remove(j.id).then(() => setJobs((x) => x.filter((y) => y.id !== j.id)))}
             />

@@ -98,9 +98,9 @@ jobs:
             electron/release/*.exe
             electron/release/*.zip
           body: |
-            **Máy không được cài phần mềm (máy công ty):** tải **OCR-Viet-x.y.z-win.zip**, giải nén (chuột phải → Extract All),
+            **Máy không được cài phần mềm (máy công ty):** tải **OCR-Viet-win.zip**, giải nén (chuột phải → Extract All),
             mở thư mục vừa giải nén và bấm đúp **OCR Viet.exe**. Không cần cài, không cần quyền admin.
 
-            **Máy cá nhân:** tải **OCR-Viet-Setup-x.y.z.exe**, bấm đúp để cài.
+            **Máy cá nhân:** tải **OCR-Viet-Setup.exe**, bấm đúp để cài.
 
             Không cần Internet khi dùng. Dữ liệu không rời khỏi máy.

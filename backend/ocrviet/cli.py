@@ -64,7 +64,9 @@ def cmd_convert(a) -> int:
             sys.stdout.write(res.content)
         else:
             print(json.dumps({"source": str(src), "output": res.output_path, "pages": len(res.pages),
-                              "methods": res.summary(), "seconds": round(res.seconds, 1)}, ensure_ascii=False))
+                              "methods": res.summary(), "seconds": round(res.seconds, 1), "note": res.note}, ensure_ascii=False))
+            if res.output_path is None:  # could not save anywhere: do not lose the text
+                sys.stdout.write(res.content)
     return rc
 
 

@@ -147,6 +147,19 @@ ipcMain.handle('pick-files', async () => {
   return r.canceled ? [] : r.filePaths
 })
 ipcMain.handle('open-path', (_e, p) => shell.openPath(p))
+ipcMain.handle('save-as', async (_e, defaultName, content) => {
+  const r = await dialog.showSaveDialog(win, {
+    title: 'Lưu kết quả OCR',
+    defaultPath: path.join(app.getPath('downloads'), defaultName),
+    filters: [
+      { name: defaultName.endsWith('.txt') ? 'Văn bản' : 'Markdown', extensions: [defaultName.endsWith('.txt') ? 'txt' : 'md'] },
+      { name: 'Tất cả file', extensions: ['*'] },
+    ],
+  })
+  if (r.canceled || !r.filePath) return null
+  fs.writeFileSync(r.filePath, content, 'utf8')
+  return r.filePath
+})
 
 app.whenReady().then(() => {
   writeLauncher()

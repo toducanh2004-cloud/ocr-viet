@@ -55,8 +55,10 @@ def tessdata_dir(cmd: str | None) -> str | None:
 
 
 def default_output_dir() -> Path:
+    """Fallback folder for results: the user's Downloads folder (Documents / home if missing)."""
     home = Path.home()
-    docs = home / "Documents"
-    d = (docs if docs.exists() else home) / "OCR Viet"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
+    for d in (home / "Downloads", home / "Documents", home):
+        if d.is_dir():
+            return d
+    home.mkdir(parents=True, exist_ok=True)
+    return home

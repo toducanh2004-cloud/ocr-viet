@@ -20,11 +20,13 @@ export const api = {
   cancel: (id) => req(`/api/jobs/${id}/cancel`, { method: 'POST' }),
   remove: (id) => req(`/api/jobs/${id}`, { method: 'DELETE' }),
   reveal: (id) => req(`/api/jobs/${id}/reveal`, { method: 'POST' }),
+  saved: (id, path) =>
+    req(`/api/jobs/${id}/saved`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) }),
   addPaths: (paths, o) =>
     req('/api/jobs/paths', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paths, lang: o.lang, fmt: o.fmt, force_ocr: o.forceOcr }),
+      body: JSON.stringify({ paths, lang: o.lang, fmt: o.fmt, force_ocr: o.forceOcr, save_dir: o.saveTo }),
     }),
   upload: (file, o) => {
     const fd = new FormData()
@@ -42,4 +44,5 @@ export const desktop = {
     try { return bridge?.pathForFile(f) || '' } catch { return '' }
   },
   openPath: (p) => bridge?.openPath(p),
+  saveAs: (name, content) => bridge?.saveAs(name, content),
 }

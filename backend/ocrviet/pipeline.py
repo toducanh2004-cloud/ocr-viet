@@ -49,6 +49,7 @@ class Result:
     content: str = ""
     output_path: str | None = None
     seconds: float = 0.0
+    note: str | None = None
 
     def summary(self) -> dict:
         counts: dict[str, int] = {}
@@ -175,12 +176,22 @@ def render(result: Result, fmt: str) -> str:
     return "\n\n".join(parts).strip() + "\n"
 
 
+def _writable(folder: Path) -> bool:
+    """Real write test (os.access is wrong for Windows network shares)."""
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        probe = folder / f".ocrviet-write-test-{os.getpid()}-{threading.get_ident()}"
+        probe.write_bytes(b"")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
 def output_path_for(source: Path, fmt: str, out_dir: Path | None = None) -> Path:
     suffix = ".ocr.md" if fmt == "md" else ".ocr.txt"
     if out_dir is None:
         out_dir = source.parent
-        if not os.access(out_dir, os.W_OK):
-            out_dir = default_output_dir()
     out = out_dir / (source.stem + suffix)
     return out
 
@@ -193,6 +204,12 @@ def convert(source: str | Path, opts: Options | None = None, out: str | Path | N
     if src.suffix.lower() not in pdfio.SUPPORTED_EXT:
         raise ValueError("Chỉ hỗ trợ PDF hoặc ảnh (PNG, JPG, TIFF, BMP, WEBP)")
     t0 = time.time()
+    early_note = None
+    if save and not out:
+        target_dir = output_path_for(src, opts.fmt).parent
+        if not _writable(target_dir):
+            out = output_path_for(src, opts.fmt, default_output_dir())
+            early_note = "Thư mục chứa file gốc không cho ghi, nên kết quả được lưu vào " + str(out.parent)
     total = pdfio.page_count(src)
     wanted = [i for i in range(total) if opts.pages is None or i in opts.pages]
     n = len(wanted)
@@ -241,9 +258,24 @@ def convert(source: str | Path, opts: Options | None = None, out: str | Path | N
     res = Result(source=str(src), pages=[results[i] for i in sorted(results)])
     res.content = render(res, opts.fmt)
     res.seconds = time.time() - t0
+    res.note = early_note
     if save:
         op = Path(out) if out else output_path_for(src, opts.fmt)
-        op.parent.mkdir(parents=True, exist_ok=True)
-        op.write_text(res.content, encoding="utf-8")
-        res.output_path = str(op)
+        try:
+            op.parent.mkdir(parents=True, exist_ok=True)
+            op.write_text(res.content, encoding="utf-8")
+            res.output_path = str(op)
+        except OSError:
+            if early_note:  # the fallback folder itself failed
+                res.note = "Không lưu được file kết quả. Bấm \"Lưu thành…\" để chọn chỗ lưu."
+                return res
+            # Read-only folder (network share, protected folder): os.access cannot tell on Windows,
+            # so try the write and fall back to Downloads. The text is never lost: it stays in res.content.
+            try:
+                op = output_path_for(src, opts.fmt, default_output_dir())
+                op.write_text(res.content, encoding="utf-8")
+                res.output_path = str(op)
+                res.note = "Không ghi được vào thư mục đã chọn, nên kết quả được lưu vào " + str(op.parent)
+            except OSError:
+                res.note = "Không lưu được file kết quả. Bấm \"Lưu thành…\" để chọn chỗ lưu."
     return res

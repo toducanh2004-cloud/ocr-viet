@@ -1,7 +1,7 @@
 {
   "name": "ocr-viet",
   "productName": "OCR Viet",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "OCR PDF scan và ảnh (tiếng Anh + tiếng Việt), chạy hoàn toàn trên máy",
   "main": "main.js",
   "author": "OCR Viet",
@@ -17,7 +17,7 @@
   "build": {
     "appId": "vn.ocrviet.app",
     "productName": "OCR Viet",
-    "artifactName": "OCR-Viet-${version}-${os}.${ext}",
+    "artifactName": "OCR-Viet-${os}.${ext}",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -59,7 +59,7 @@
       "shortcutName": "OCR Viet",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "OCR-Viet-Setup-${version}.${ext}"
+      "artifactName": "OCR-Viet-Setup.${ext}"
     }
   }
 }

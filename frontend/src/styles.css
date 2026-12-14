@@ -53,3 +53,4 @@ footer .err { color: var(--err); }
 .sheet { background: #fff; border-radius: 14px; width: min(1000px, 100%); height: min(85vh, 900px); display: flex; flex-direction: column; overflow: hidden; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); gap: 12px; }
 .sheet textarea { flex: 1; border: none; padding: 16px; font: 15px/1.6 "Segoe UI", system-ui, Arial, sans-serif; resize: none; outline: none; }
+.note { font-size: 12px; color: #b54708; background: #fffaeb; border-radius: 8px; padding: 6px 10px; margin: 10px 0 0 54px; }

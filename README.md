@@ -8,13 +8,13 @@ Mục đích chính: đổi các PDF dạng ảnh (hợp đồng scan, bản ký
 
 ## Cài đặt (Windows)
 
-**Bản không cần cài (máy công ty):** vào [Releases](../../releases/latest), tải **OCR-Viet-x.y.z-win.zip**,
+**Bản không cần cài (máy công ty):** vào [Releases](../../releases/latest), tải **OCR-Viet-win.zip**,
 chuột phải → **Extract All**, mở thư mục vừa giải nén, bấm đúp **OCR Viet.exe**. Nên giải nén vào một chỗ cố định
 (ví dụ `Documents\OCR Viet`) để lệnh cho Claude luôn trỏ đúng.
 
 **Bản cài đặt (máy cá nhân):**
 
-1. Vào trang [Releases](../../releases/latest), tải file **OCR-Viet-Setup-x.y.z.exe**.
+1. Vào trang [Releases](../../releases/latest), tải file **OCR-Viet-Setup.exe**.
 2. Bấm đúp file vừa tải. Nếu Windows hiện "Windows protected your PC", bấm **More info → Run anyway**
    (ứng dụng chưa mua chứng thư ký số nên Windows cảnh báo).
 3. Ứng dụng tự cài vào máy (không cần quyền admin) và tạo biểu tượng **OCR Viet** ngoài Desktop.
@@ -23,7 +23,7 @@ chuột phải → **Extract All**, mở thư mục vừa giải nén, bấm đ�
 
 1. Mở **OCR Viet**.
 2. Kéo thả file PDF/ảnh vào ô lớn, hoặc bấm **Chọn file…** (chọn được nhiều file).
-3. Chờ thanh tiến độ chạy xong. Kết quả được lưu **ngay cạnh file gốc**, tên `ten-file.ocr.md`.
+3. Chờ thanh tiến độ chạy xong. Kết quả được lưu vào thư mục **Downloads** (hoặc cạnh file gốc nếu chọn), tên `ten-file.ocr.md`. Nếu thư mục không cho ghi (ổ mạng chỉ đọc), app tự lưu vào Downloads; bấm **Lưu thành…** để chọn chỗ khác.
 4. Bấm **Copy toàn bộ chữ** để dán vào Claude/ChatGPT, hoặc **Mở thư mục chứa file**.
 
 Tuỳ chọn:

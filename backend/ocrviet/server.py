@@ -15,13 +15,13 @@ from queue import Queue
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from . import __version__
 from .paths import base_dir, default_output_dir
-from .pipeline import ENGINES, Cancelled, Options, convert, output_path_for
+from .pipeline import ENGINES, Cancelled, Options, _writable, convert, output_path_for
 
 
 @dataclass
@@ -37,6 +37,8 @@ class Job:
     message: str = "Đang chờ…"
     output: str | None = None
     error: str | None = None
+    note: str | None = None
+    content: str | None = None
     methods: dict = field(default_factory=dict)
     seconds: float = 0.0
     created: float = field(default_factory=time.time)
@@ -45,7 +47,7 @@ class Job:
 
     def public(self) -> dict:
         return {k: getattr(self, k) for k in ("id", "name", "source", "status", "done", "total", "message", "output",
-                                               "error", "methods", "seconds", "created")} | {"format": self.opts.fmt}
+                                               "error", "note", "methods", "seconds", "created")} | {"format": self.opts.fmt}
 
 
 JOBS: dict[str, Job] = {}
@@ -67,12 +69,18 @@ def _worker():
         try:
             src = Path(job.source)
             out = None
-            if job.save_dir:
+            if job.save_dir and _writable(Path(job.save_dir)):
                 out = output_path_for(Path(job.name), job.opts.fmt, Path(job.save_dir))
-            elif job.temp:
+            elif job.temp and _writable(default_output_dir()):
                 out = output_path_for(Path(job.name), job.opts.fmt, default_output_dir())
-            res = convert(src, job.opts, out=out, progress=prog, cancel=job.cancel)
+            if job.temp and out is None:  # upload and Downloads not writable: keep text in memory only
+                res = convert(src, job.opts, progress=prog, cancel=job.cancel, save=False)
+                res.note = "Không lưu được file kết quả. Bấm \"Lưu thành…\" để chọn chỗ lưu."
+            else:
+                res = convert(src, job.opts, out=out, progress=prog, cancel=job.cancel)
             job.output, job.methods, job.seconds = res.output_path, res.summary(), round(res.seconds, 1)
+            job.note = res.note
+            job.content = res.content
             job.status, job.message = "done", "Hoàn thành"
         except Cancelled:
             job.status, job.message = "cancelled", "Đã huỷ"
@@ -111,7 +119,12 @@ def add_path_jobs(req: PathJob):
     for p in req.paths:
         if not Path(p).is_file():
             raise HTTPException(400, f"Không tìm thấy file: {p}")
-        job = Job(uuid.uuid4().hex[:10], Path(p).name, p, Options(lang=req.lang, fmt=req.fmt, force_ocr=req.force_ocr), req.save_dir)
+        save_dir = req.save_dir
+        if save_dir in (None, "", "downloads"):
+            save_dir = str(default_output_dir())
+        elif save_dir == "source":
+            save_dir = None
+        job = Job(uuid.uuid4().hex[:10], Path(p).name, p, Options(lang=req.lang, fmt=req.fmt, force_ocr=req.force_ocr), save_dir)
         JOBS[job.id] = job
         QUEUE.put(job.id)
         out.append(job.public())
@@ -162,20 +175,44 @@ def remove_job(jid: str):
     return {"ok": True}
 
 
+def _job_content(jid: str) -> tuple[Job, str]:
+    job = JOBS.get(jid)
+    if not job or job.status != "done":
+        raise HTTPException(404)
+    if job.content is not None:
+        return job, job.content
+    if job.output and Path(job.output).exists():
+        return job, Path(job.output).read_text(encoding="utf-8")
+    raise HTTPException(404)
+
+
 @app.get("/api/jobs/{jid}/text", response_class=PlainTextResponse)
 def job_text(jid: str):
-    job = JOBS.get(jid)
-    if not job or not job.output:
-        raise HTTPException(404)
-    return Path(job.output).read_text(encoding="utf-8")
+    return _job_content(jid)[1]
 
 
 @app.get("/api/jobs/{jid}/download")
 def job_download(jid: str):
+    job, text = _job_content(jid)
+    name = Path(job.name).stem + (".ocr.md" if job.opts.fmt == "md" else ".ocr.txt")
+    from urllib.parse import quote
+
+    return Response(text.encode("utf-8"), media_type="text/plain; charset=utf-8",
+                    headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
+
+
+class SavedAs(BaseModel):
+    path: str
+
+
+@app.post("/api/jobs/{jid}/saved")
+def job_saved(jid: str, req: SavedAs):
+    """The UI saved the text somewhere else (Save As): remember the new location."""
     job = JOBS.get(jid)
-    if not job or not job.output:
+    if not job:
         raise HTTPException(404)
-    return FileResponse(job.output, filename=Path(job.output).name)
+    job.output, job.note = req.path, None
+    return job.public()
 
 
 @app.post("/api/jobs/{jid}/reveal")
@@ -185,6 +222,8 @@ def job_reveal(jid: str):
     if not job or not job.output:
         raise HTTPException(404)
     p = Path(job.output)
+    if not p.exists():
+        raise HTTPException(404)
     if os.name == "nt":
         subprocess.Popen(["explorer", "/select,", str(p)])
     elif sys.platform == "darwin":

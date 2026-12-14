@@ -4,4 +4,5 @@ contextBridge.exposeInMainWorld('ocrviet', {
   pickFiles: () => ipcRenderer.invoke('pick-files'),
   pathForFile: (file) => webUtils.getPathForFile(file),
   openPath: (p) => ipcRenderer.invoke('open-path', p),
+  saveAs: (name, content) => ipcRenderer.invoke('save-as', name, content),
 })
