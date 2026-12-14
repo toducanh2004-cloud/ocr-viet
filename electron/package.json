@@ -17,12 +17,40 @@
   "build": {
     "appId": "vn.ocrviet.app",
     "productName": "OCR Viet",
-    "artifactName": "OCR-Viet-Setup-${version}.${ext}",
-    "directories": { "output": "release", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "package.json"],
-    "extraResources": [{ "from": "../backend/dist/ocrviet-engine", "to": "backend" }],
+    "artifactName": "OCR-Viet-${version}-${os}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/ocrviet-engine",
+        "to": "backend"
+      }
+    ],
     "asar": true,
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "icon": "build/icon.png" },
+    "win": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -30,7 +58,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "OCR Viet",
       "runAfterFinish": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "OCR-Viet-Setup-${version}.${ext}"
     }
   }
 }

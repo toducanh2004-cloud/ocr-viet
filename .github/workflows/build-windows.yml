@@ -82,7 +82,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: OCR-Viet-Setup
-          path: electron/release/*.exe
+          path: |
+            electron/release/*.exe
+            electron/release/*.zip
           retention-days: 30
 
       - name: Publish release
@@ -92,6 +94,13 @@ jobs:
           name: OCR Viet ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || '(bản mới nhất)' }}
           prerelease: false
           make_latest: true
-          files: electron/release/*.exe
+          files: |
+            electron/release/*.exe
+            electron/release/*.zip
           body: |
-            Tải file **OCR-Viet-Setup-*.exe** bên dưới, bấm đúp để cài. Không cần quyền admin, không cần Internet khi dùng.
+            **Máy không được cài phần mềm (máy công ty):** tải **OCR-Viet-x.y.z-win.zip**, giải nén (chuột phải → Extract All),
+            mở thư mục vừa giải nén và bấm đúp **OCR Viet.exe**. Không cần cài, không cần quyền admin.
+
+            **Máy cá nhân:** tải **OCR-Viet-Setup-x.y.z.exe**, bấm đúp để cài.
+
+            Không cần Internet khi dùng. Dữ liệu không rời khỏi máy.
