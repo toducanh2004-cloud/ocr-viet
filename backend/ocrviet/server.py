@@ -1,6 +1,7 @@
 """Local HTTP API + static UI. Listens on 127.0.0.1 only: files never leave the machine."""
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -106,6 +107,31 @@ class PathJob(BaseModel):
 @app.get("/api/health")
 def health():
     return {"ok": True, "version": __version__}
+
+
+SETTINGS_FILE = Path.home() / "OCRViet" / "settings.json"
+
+
+@app.get("/api/settings")
+def get_settings():
+    """UI settings live in a file, not in browser storage: the app's port (origin) changes every launch."""
+    try:
+        data = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        data = {}
+    data["downloads"] = str(default_output_dir())
+    return data
+
+
+@app.put("/api/settings")
+def put_settings(data: dict):
+    data.pop("downloads", None)
+    try:
+        SETTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        SETTINGS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    return get_settings()
 
 
 @app.get("/api/engines")

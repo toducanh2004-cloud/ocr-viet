@@ -54,11 +54,43 @@ def tessdata_dir(cmd: str | None) -> str | None:
     return None
 
 
+def _windows_downloads() -> Path | None:
+    """Real Downloads folder on Windows (it can be moved to D:, OneDrive or a network drive by IT)."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [("Data1", wintypes.DWORD), ("Data2", wintypes.WORD), ("Data3", wintypes.WORD),
+                        ("Data4", ctypes.c_ubyte * 8)]
+
+        # FOLDERID_Downloads {374DE290-123F-4565-9164-39C4925E467B}
+        fid = GUID(0x374DE290, 0x123F, 0x4565, (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B))
+        buf = ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(fid), 0, None, ctypes.byref(buf)) == 0:
+            path = buf.value
+            ctypes.windll.ole32.CoTaskMemFree(buf)
+            return Path(path)
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def downloads_dir() -> Path | None:
+    env = os.environ.get("OCRVIET_DOWNLOADS")  # set by the desktop app from Electron's app.getPath('downloads')
+    for cand in (Path(env) if env else None, _windows_downloads(), Path.home() / "Downloads"):
+        if cand and cand.is_dir():
+            return cand
+    return None
+
+
 def default_output_dir() -> Path:
-    """Fallback folder for results: the user's Downloads folder (Documents / home if missing)."""
+    """Fallback folder for results: the user's real Downloads folder (Documents / home if missing)."""
     home = Path.home()
-    for d in (home / "Downloads", home / "Documents", home):
-        if d.is_dir():
+    for d in (downloads_dir(), home / "Documents", home):
+        if d and d.is_dir():
             return d
     home.mkdir(parents=True, exist_ok=True)
     return home

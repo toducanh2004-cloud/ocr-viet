@@ -72,11 +72,13 @@ function JobCard({ job, onView, onCopy, onReveal, onSaveAs, onCancel, onRemove, 
 }
 
 export default function App() {
-  const [lang, setLang] = useState(() => localStorage.getItem('lang') || 'auto')
-  const [fmt, setFmt] = useState(() => localStorage.getItem('fmt') || 'md')
+  const [lang, setLang] = useState('auto')
+  const [fmt, setFmt] = useState('md')
   const [forceOcr, setForceOcr] = useState(false)
-  const [saveTo, setSaveTo] = useState(() => localStorage.getItem('saveTo') || 'downloads')
-  const [customDir, setCustomDir] = useState(() => localStorage.getItem('customDir') || '')
+  const [saveTo, setSaveTo] = useState('downloads')
+  const [customDir, setCustomDir] = useState('')
+  const [downloadsDir, setDownloadsDir] = useState('')
+  const [loaded, setLoaded] = useState(false)
   const [jobs, setJobs] = useState([])
   const [engines, setEngines] = useState(null)
   const [drag, setDrag] = useState(false)
@@ -85,10 +87,19 @@ export default function App() {
   const [copiedId, setCopiedId] = useState(null)
   const inputRef = useRef(null)
 
-  useEffect(() => { localStorage.setItem('lang', lang) }, [lang])
-  useEffect(() => { localStorage.setItem('fmt', fmt) }, [fmt])
-  useEffect(() => { localStorage.setItem('saveTo', saveTo) }, [saveTo])
-  useEffect(() => { localStorage.setItem('customDir', customDir) }, [customDir])
+  // settings are kept by the local engine in a file (the app's address changes every launch)
+  useEffect(() => {
+    api.settings().then((s) => {
+      if (s.lang) setLang(s.lang)
+      if (s.fmt) setFmt(s.fmt)
+      if (s.saveTo) setSaveTo(s.saveTo)
+      if (s.customDir) setCustomDir(s.customDir)
+      setDownloadsDir(s.downloads || '')
+    }).catch(() => {}).finally(() => setLoaded(true))
+  }, [])
+  useEffect(() => {
+    if (loaded) api.saveSettings({ lang, fmt, saveTo, customDir }).catch(() => {})
+  }, [loaded, lang, fmt, saveTo, customDir])
 
   const chooseFolder = async () => {
     const d = await desktop.pickFolder(customDir)
@@ -217,6 +228,9 @@ export default function App() {
           <div className="opt">
             <label>Lưu kết quả vào</label>
             <Segmented value={saveTo} onChange={onSaveTo} options={[['downloads', 'Downloads'], ['source', 'Cạnh file gốc'], ['custom', 'Thư mục khác…']]} />
+            {saveTo === 'downloads' && downloadsDir && (
+              <div className="folder">📁 <span title={downloadsDir}>{downloadsDir}</span></div>
+            )}
             {saveTo === 'custom' && customDir && (
               <div className="folder">📁 <span title={customDir}>{customDir}</span> <button className="link" type="button" onClick={chooseFolder}>Đổi…</button></div>
             )}

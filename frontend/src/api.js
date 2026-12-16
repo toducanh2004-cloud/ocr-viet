@@ -15,6 +15,8 @@ async function req(path, opts = {}) {
 
 export const api = {
   engines: () => req('/api/engines'),
+  settings: () => req('/api/settings'),
+  saveSettings: (s) => req('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }),
   jobs: () => req('/api/jobs'),
   text: (id) => req(`/api/jobs/${id}/text`),
   cancel: (id) => req(`/api/jobs/${id}/cancel`, { method: 'POST' }),

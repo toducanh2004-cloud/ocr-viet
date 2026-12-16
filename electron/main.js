@@ -89,7 +89,7 @@ async function startEngine() {
   engine = spawn(cmd, [...args, 'serve', '--port', String(port)], {
     windowsHide: true,
     stdio: ['ignore', out, out],
-    env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8', OCRVIET_DOWNLOADS: app.getPath('downloads') },
   })
   engine.on('error', (e) => console.error('engine error', e))
   await waitHealthy(120000)
